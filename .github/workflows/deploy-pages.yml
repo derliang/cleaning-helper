@@ -21,11 +21,39 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # 發布日要從提交紀錄找
       - name: Stage site files
         run: |
           mkdir _site
           cp index.html license.html LICENSE.md LICENSE-MIT-legacy _site/
           touch _site/.nojekyll
+      - name: Write version.json (for Teacher Hub)
+        # Teacher Hub 首頁即時讀這個檔顯示版號與發布日。版號取 index.html 的 <title>，
+        # 發布日取最新一個寫明該版號的發版提交（如「v2.14: …」「Bump version to v2.14」「fix: …（v2.14）」）的臺灣日期。
+        # 查不到就略過（不寫檔、不擋部署），首頁會改用它自己的紀錄。
+        run: |
+          python3 - <<'PY'
+          import datetime as dt, json, re, subprocess
+          TW = dt.timezone(dt.timedelta(hours=8))
+          html = open('index.html', encoding='utf-8').read()
+          v = re.search(r"<title>[^<]*?v(\d+(?:\.\d+)+)</title>", html)
+          day = None
+          if v:
+              pat = r"(?i)(?:(?:bump version|release|發版|版本).*?v|^v|[（(]v)" + re.escape(v.group(1)) + r"(?![\d.])"
+              log = subprocess.run(['git', 'log', '--format=%cI%x1f%s', '--', 'index.html'], capture_output=True, text=True, check=True).stdout
+              for line in log.splitlines():
+                  stamp, msg = line.split('\x1f', 1)
+                  if re.search(pat, msg):
+                      day = dt.datetime.fromisoformat(stamp).astimezone(TW).date().isoformat()
+                      break
+          if not day or day > dt.datetime.now(TW).date().isoformat():
+              print('::warning::version.json skipped: version or its release commit not found')
+          else:
+              data = {'version': v.group(1), 'releaseDate': day}
+              open('_site/version.json', 'w', encoding='utf-8').write(json.dumps(data, indent=2) + '\n')
+              print('version.json', data)
+          PY
       - name: Check local references exist
         run: |
           python3 - <<'PY'
