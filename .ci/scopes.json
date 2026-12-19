@@ -1,0 +1,91 @@
+{
+  "shell": "sh",
+  "full": [
+    "node tests/e2e/smoke.test.js",
+    "node tests/e2e/regression.test.js"
+  ],
+  "gate": [
+    "node tests/e2e/smoke.test.js",
+    "node tests/e2e/regression.test.js",
+    "node tests/e2e/layout.test.js",
+    "node tests/e2e/contrast.test.js",
+    "node tests/e2e/functional.test.js"
+  ],
+  "tiers": [
+    {
+      "name": "純文件（測試不讀）",
+      "match": [
+        "CLAUDE.md",
+        "TODO.md",
+        "README.md",
+        "LICENSE-MIT-legacy",
+        "docs/*",
+        "tests/e2e/README.md"
+      ],
+      "run": []
+    },
+    {
+      "name": "測試資料（只有 regression 讀）",
+      "match": [
+        "tests/e2e/fixtures/*"
+      ],
+      "run": [
+        "node tests/e2e/regression.test.js"
+      ]
+    },
+    {
+      "name": "smoke 測試本身",
+      "match": [
+        "tests/e2e/smoke.test.js"
+      ],
+      "run": [
+        "node tests/e2e/smoke.test.js"
+      ]
+    },
+    {
+      "name": "regression 測試本身",
+      "match": [
+        "tests/e2e/regression.test.js"
+      ],
+      "run": [
+        "node tests/e2e/regression.test.js"
+      ]
+    },
+    {
+      "name": "layout 測試本身（不在全套快速測試內）",
+      "match": [
+        "tests/e2e/layout.test.js"
+      ],
+      "run": [
+        "node tests/e2e/layout.test.js"
+      ]
+    },
+    {
+      "name": "contrast 測試本身（不在全套快速測試內）",
+      "match": [
+        "tests/e2e/contrast.test.js"
+      ],
+      "run": [
+        "node tests/e2e/contrast.test.js"
+      ]
+    },
+    {
+      "name": "functional 測試本身（不在全套快速測試內）",
+      "match": [
+        "tests/e2e/functional.test.js"
+      ],
+      "run": [
+        "node tests/e2e/functional.test.js"
+      ]
+    },
+    {
+      "name": "license 測試本身（既有紅燈，只查語法）",
+      "match": [
+        "tests/e2e/license.test.js"
+      ],
+      "run": [
+        "node --check tests/e2e/license.test.js"
+      ]
+    }
+  ]
+}
