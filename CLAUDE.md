@@ -21,8 +21,10 @@
 
 - 任何檔案、程式碼、測試資料、文件、commit 訊息、PR 說明，一律不得出現作者的真實中文姓名或所屬學校名稱；署名只用公開代號 derliang，學校一律寫「○○中學」。commit 作者名一律用 derliang。寫入前自查，違者退回。
 
-## 本機 CI（pre-push）
+## 本機 CI（範圍化 pre-push）
 
-- `.githooks/pre-push` 在 push 前跑 `tests/e2e/smoke.test.js` 與 `regression.test.js`（約 20 秒，需 Chrome 與網路），沒過就擋下 push，不要用 `--no-verify` 繞過。
-- 本專案沒有 `package.json`，新電腦第一次要手動啟用一次：`git config core.hooksPath .githooks`。
-- layout、contrast、functional、license 較慢或有既有紅燈（license：授權頁缺必要條文，另案處理），改動畫面或授權頁時手動跑，指令見 `tests/e2e/README.md`。
+- `.githooks/pre-push` 只轉呼叫 `.ci/ci-runner.py`，依這次 push 的變更檔決定測試範圍（設定在 `.ci/scopes.json`）：只改文件（`CLAUDE.md`、`TODO.md`、`README.md`、`docs/`）不跑測試；改 `tests/e2e/fixtures/` 只跑讀它的 `regression.test.js`；改 e2e 測試檔本身只跑那一支；改 `index.html`、`license.html`、`tests/e2e/cdp.js` 等其他檔案一律跑全套快速測試（`smoke.test.js` 加 `regression.test.js`，約 20 秒，需 Chrome 與網路）。同一內容測過全綠會命中快取，同一 repo 同時只跑一組測試（機器鎖）。
+- 不提供跳過旗標（舊的 `SKIP_PRE_PUSH` 已移除）；不要用 `--no-verify`。強制全套：`PRE_PUSH_FULL=1`。看會跑什麼：`PRE_PUSH_DRYRUN=1 PRE_PUSH_FILES=檔名 python .ci/ci-runner.py plan`。
+- **合併前關卡（整合者併 PR 前必跑）**：`python .ci/ci-runner.py gate`（smoke、regression、layout、contrast、functional，約 1.5 分鐘）。`license.test.js` 有既有紅燈（授權頁缺必要條文，另案處理），所以不在 gate 內，改授權頁時手動跑。範圍化全綠不等於全套全綠；新增測試或讓測試讀取新的資料檔時，同步檢查 `.ci/scopes.json` 的 `tiers`。
+- 本專案沒有 `package.json`，新電腦第一次要手動啟用一次：`git config core.hooksPath .githooks`；hook 需要 `python`（或 `python3`）與 `node`。其他 e2e 指令見 `tests/e2e/README.md`。
+- 規則與工具來源：claude-skills 的 `共同記憶/WORKFLOW.md`〈本機 CI：範圍化測試〉。
